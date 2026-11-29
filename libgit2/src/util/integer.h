@@ -53,24 +53,16 @@ GIT_INLINE(int) git__is_int(int64_t p)
 #if (__has_builtin(__builtin_add_overflow) || \
      (defined(__GNUC__) && (__GNUC__ >= 5)))
 
-# if (SIZE_MAX == UINT_MAX)
-#  define git__add_sizet_overflow(out, one, two) \
-     __builtin_uadd_overflow(one, two, out)
-#  define git__multiply_sizet_overflow(out, one, two) \
-     __builtin_umul_overflow(one, two, out)
-# elif (SIZE_MAX == ULONG_MAX)
-#  define git__add_sizet_overflow(out, one, two) \
-     __builtin_uaddl_overflow(one, two, out)
-#  define git__multiply_sizet_overflow(out, one, two) \
-     __builtin_umull_overflow(one, two, out)
-# elif (SIZE_MAX == ULLONG_MAX)
-#  define git__add_sizet_overflow(out, one, two) \
-     __builtin_uaddll_overflow(one, two, out)
-#  define git__multiply_sizet_overflow(out, one, two) \
-     __builtin_umulll_overflow(one, two, out)
-# else
-#  error compiler has add with overflow intrinsics but SIZE_MAX is unknown
-# endif
+/*
+ * The type-generic builtins take size_t as it is declared. Choosing the
+ * uadd/uaddl/uaddll variant by comparing SIZE_MAX with UINT_MAX/ULONG_MAX
+ * picks `unsigned int *` on an ILP32 target whose size_t is `unsigned long`
+ * (wasm32), which is -Wincompatible-pointer-types.
+ */
+# define git__add_sizet_overflow(out, one, two) \
+     __builtin_add_overflow(one, two, out)
+# define git__multiply_sizet_overflow(out, one, two) \
+     __builtin_mul_overflow(one, two, out)
 
 # define git__add_int_overflow(out, one, two) \
     __builtin_sadd_overflow(one, two, out)
